@@ -89,6 +89,9 @@ static void __used ksu_elish_abi_assertions(void)
     BUILD_BUG_ON(offsetof(struct inode, i_security) != 0x38);
     BUILD_BUG_ON(offsetof(struct inode, i_size) != 0x50);
     BUILD_BUG_ON(offsetof(struct inode, i_fsnotify_marks) != 0x2a8);
+    BUILD_BUG_ON(offsetof(struct address_space, gfp_mask) != 0xc0);
+    BUILD_BUG_ON(offsetof(struct address_space, private_list) != 0xc8);
+    BUILD_BUG_ON(offsetof(struct address_space, wb_err) != 0xe0);
     BUILD_BUG_ON(offsetof(struct file, f_path) != 0x10);
     BUILD_BUG_ON(offsetof(struct file, f_inode) != 0x20);
     BUILD_BUG_ON(offsetof(struct file, f_op) != 0x28);
@@ -124,7 +127,7 @@ static void __used ksu_elish_abi_assertions(void)
     BUILD_BUG_ON(offsetof(struct policydb, len) != 0x1d8);
     BUILD_BUG_ON(offsetof(struct pt_regs, orig_x0) != 0x110);
     BUILD_BUG_ON(offsetof(struct pt_regs, syscallno) != 0x118);
-    BUILD_BUG_ON(sizeof(struct pt_regs) != 0x130);
+    BUILD_BUG_ON(sizeof(struct pt_regs) != 0x140);
     BUILD_BUG_ON(THREAD_SIZE != 0x4000);
     BUILD_BUG_ON(__NR_syscalls > 0x1ba);
 }

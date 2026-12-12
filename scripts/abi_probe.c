@@ -80,6 +80,9 @@ void abi_probe_emit(void)
     DEFINE(INODE_I_SECURITY, offsetof(struct inode, i_security));
     DEFINE(INODE_I_SIZE, offsetof(struct inode, i_size));
     DEFINE(INODE_I_FSNOTIFY_MARKS, offsetof(struct inode, i_fsnotify_marks));
+    DEFINE(AS_GFP_MASK, offsetof(struct address_space, gfp_mask));
+    DEFINE(AS_PRIVATE_LIST, offsetof(struct address_space, private_list));
+    DEFINE(AS_WB_ERR, offsetof(struct address_space, wb_err));
     DEFINE(MM_PGD, offsetof(struct mm_struct, pgd));
     DEFINE(MM_USERS, offsetof(struct mm_struct, mm_users));
     DEFINE(FILE_F_PATH, offsetof(struct file, f_path));

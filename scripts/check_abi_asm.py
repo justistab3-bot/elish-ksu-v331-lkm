@@ -56,6 +56,9 @@ EXPECTED = {
     "INODE_I_SECURITY": 0x38,
     "INODE_I_SIZE": 0x50,
     "INODE_I_FSNOTIFY_MARKS": 0x2a8,
+    "AS_GFP_MASK": 0xc0,
+    "AS_PRIVATE_LIST": 0xc8,
+    "AS_WB_ERR": 0xe0,
     "MM_PGD": 0x40,
     "MM_USERS": 0x48,
     "FILE_F_PATH": 0x10,
@@ -96,7 +99,7 @@ EXPECTED = {
     "POLICYDB_LEN": 0x1d8,
     "PT_REGS_ORIG_X0": 0x110,
     "PT_REGS_SYSCALLNO": 0x118,
-    "PT_REGS_SIZE": 0x130,
+    "PT_REGS_SIZE": 0x140,
     "THREAD_SIZE_VAL": 0x4000,
 }
 
@@ -125,4 +128,4 @@ for extra in ("MOD_SIZE", "TASK_SIZE_BYTES", "NR_SYSCALLS_VAL"):
         print(f"{extra:22s} {hex(found[extra]):>10s} (info)")
 
 print(f"\nTotal mismatches: {mismatches}")
-sys.exit(0)
+sys.exit(1 if mismatches else 0)

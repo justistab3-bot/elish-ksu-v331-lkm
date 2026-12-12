@@ -138,6 +138,7 @@ jobs:
             CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
             CROSS_COMPILE=aarch64-linux-gnu- \
             M="$PWD/probe_mod" abi_probe.s
+          set -o pipefail
           python3 scripts/check_abi_asm.py probe_mod/abi_probe.s | tee out_artifacts/abi_report.txt
 
       - name: Build kernelsu_debug.ko and kernelsu.ko
@@ -178,10 +179,13 @@ jobs:
             echo "--- UND symbols ---"
             aarch64-linux-gnu-nm -u out_artifacts/kernelsu.ko || true
           ) | tee out_artifacts/modinfo.txt
-          if aarch64-linux-gnu-nm -u out_artifacts/kernelsu.ko | grep -q '__ll_sc_atomic'; then
-            echo "ERROR: unexpected __ll_sc_atomic symbols present (ARM64_LSE_ATOMICS still enabled)"
-            exit 1
-          fi
+          for ko in out_artifacts/kernelsu.ko out_artifacts/kernelsu_debug.ko; do
+            if aarch64-linux-gnu-nm -u "$ko" | grep -qE '__ll_sc_atomic|__compiletime_assert'; then
+              echo "ERROR: forbidden undefined symbol in $ko"
+              aarch64-linux-gnu-nm -u "$ko" | grep -E '__ll_sc_atomic|__compiletime_assert'
+              exit 1
+            fi
+          done
 
       - name: Build ksuinit & ksu_testload (aarch64 static musl)
         run: |
