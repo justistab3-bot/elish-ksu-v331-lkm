@@ -1,0 +1,32 @@
+[package]
+name = "ksuinit"
+version = "2.0.0"
+edition = "2024"
+
+[[bin]]
+name = "ksuinit"
+path = "src/main.rs"
+
+[[bin]]
+name = "ksu_testload"
+path = "src/testload.rs"
+
+[dependencies]
+goblin = "0.10"
+scroll = "0.13"
+anyhow = "1"
+rustix = { git = "https://github.com/KernelSU2/rustix.git", rev = "4a53fbc", features = ["mount", "fs", "runtime", "system", "process"] }
+syscalls = { version = "0.8", default-features = false, features = [
+    "aarch64",
+    "x86_64",
+    "riscv64",
+] }
+log = "0.4"
+kernlog = { git = "https://github.com/kstep/kernlog.rs" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

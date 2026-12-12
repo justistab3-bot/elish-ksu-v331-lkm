@@ -1,0 +1,188 @@
+name: Build KernelSU v3.3.1 LKM for elish 4.19.325
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      kernel_repo:
+        description: 'Kernel header repo (owner/repo)'
+        default: 'HuberyBrook/kernel_xiaomi_sm8250_mod'
+        required: false
+      kernel_branch:
+        description: 'Kernel header branch'
+        default: 'android14-lineage22-mod'
+        required: false
+      strict_abi:
+        description: 'Enable KSU_STRICT_ABI BUILD_BUG_ON'
+        default: '0'
+        required: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies & Clang 21
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison flex libssl-dev libelf-dev python3 curl wget ca-certificates gnupg \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu musl-tools lsb-release software-properties-common
+          # Try installing clang-21 / lld-21 (matches device Ubuntu clang 21.1.8); fallback to distro clang
+          if wget -qO /tmp/llvm.sh https://apt.llvm.org/llvm.sh; then
+            chmod +x /tmp/llvm.sh
+            sudo /tmp/llvm.sh 21 || true
+          fi
+          if command -v clang-21 >/dev/null 2>&1; then
+            echo "CC_BIN=clang-21" >> $GITHUB_ENV
+            echo "LD_BIN=ld.lld-21" >> $GITHUB_ENV
+            echo "AR_BIN=llvm-ar-21" >> $GITHUB_ENV
+            echo "NM_BIN=llvm-nm-21" >> $GITHUB_ENV
+            echo "OBJCOPY_BIN=llvm-objcopy-21" >> $GITHUB_ENV
+            echo "OBJDUMP_BIN=llvm-objdump-21" >> $GITHUB_ENV
+            echo "STRIP_BIN=llvm-strip-21" >> $GITHUB_ENV
+          else
+            sudo apt-get install -y clang lld llvm
+            echo "CC_BIN=clang" >> $GITHUB_ENV
+            echo "LD_BIN=ld.lld" >> $GITHUB_ENV
+            echo "AR_BIN=llvm-ar" >> $GITHUB_ENV
+            echo "NM_BIN=llvm-nm" >> $GITHUB_ENV
+            echo "OBJCOPY_BIN=llvm-objcopy" >> $GITHUB_ENV
+            echo "OBJDUMP_BIN=llvm-objdump" >> $GITHUB_ENV
+            echo "STRIP_BIN=llvm-strip" >> $GITHUB_ENV
+          fi
+          $CC_BIN --version || clang --version
+
+      - name: Clone 4.19.325 kernel headers
+        env:
+          KREPO: ${{ github.event.inputs.kernel_repo || 'HuberyBrook/kernel_xiaomi_sm8250_mod' }}
+          KBRANCH: ${{ github.event.inputs.kernel_branch || 'android14-lineage22-mod' }}
+        run: |
+          git clone --depth 1 -b "$KBRANCH" "https://github.com/$KREPO.git" ksrc
+          head -n 6 ksrc/Makefile
+          echo "=== Check selinux_blob_sizes & selinux_cred in ksrc ==="
+          grep -nE "selinux_blob_sizes|selinux_cred|selinux_inode" ksrc/security/selinux/include/objsec.h || true
+          echo "=== Check CONFIG_SCHED_BORE in ksrc ==="
+          grep -rn "SCHED_BORE" ksrc/include/linux/sched.h ksrc/kernel/sched/ 2>/dev/null | head -n 10 || true
+
+      - name: Prepare kernel headers (modules_prepare)
+        run: |
+          mkdir -p ksrc/out
+          cp device.config ksrc/out/.config
+          # Lock exact vermagic localversion and disable module signing at build time (preserving CONFIG_MODULE_SIG=y ABI)
+          sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="-perf-gc22fd1a13cba"/' ksrc/out/.config
+          sed -i 's/^CONFIG_MODULE_SIG_ALL=y/# CONFIG_MODULE_SIG_ALL is not set/' ksrc/out/.config
+          sed -i 's/^CONFIG_KSU=.*/# CONFIG_KSU is not set/' ksrc/out/.config
+
+          # Apply optional local header patches if present
+          if [ -d patches ]; then
+            for p in patches/*.patch; do
+              [ -f "$p" ] && echo "Applying $p" && git -C ksrc apply "$PWD/$p"
+            done
+          fi
+
+          # Ensure selinux_cred / selinux_inode exist in objsec.h using selinux_blob_sizes (matching boot.img)
+          if ! grep -q "selinux_cred(" ksrc/security/selinux/include/objsec.h; then
+            echo "Injecting boot.img-matched selinux_cred/selinux_inode into objsec.h"
+            python3 -c '
+p = "ksrc/security/selinux/include/objsec.h"
+s = open(p).read()
+ins = """
+extern struct { int lbs_cred, lbs_file, lbs_inode, lbs_ipc, lbs_msg_msg; } selinux_blob_sizes;
+static inline struct task_security_struct *selinux_cred(const struct cred *cred)
+{
+    if (!cred || !cred->security) return NULL;
+    return (struct task_security_struct *)((char *)cred->security + selinux_blob_sizes.lbs_cred);
+}
+static inline struct inode_security_struct *selinux_inode(const struct inode *inode)
+{
+    if (!inode || !inode->i_security) return NULL;
+    return (struct inode_security_struct *)((char *)inode->i_security + selinux_blob_sizes.lbs_inode);
+}
+"""
+idx = s.rfind("#endif")
+open(p, "w").write(s[:idx] + ins + s[idx:])
+'
+          fi
+
+          make -C ksrc O=out ARCH=arm64 \
+            CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
+            OBJCOPY="$OBJCOPY_BIN" OBJDUMP="$OBJDUMP_BIN" STRIP="$STRIP_BIN" \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            olddefconfig modules_prepare -j$(nproc)
+
+          cp Module.symvers ksrc/out/Module.symvers
+          echo "=== Generated utsrelease.h ==="
+          cat ksrc/out/include/generated/utsrelease.h
+
+      - name: Run ABI offset probe against boot.img ground truth
+        run: |
+          mkdir -p out_artifacts
+          mkdir -p probe_mod
+          cp scripts/abi_probe.c probe_mod/abi_probe.c
+          cat > probe_mod/Makefile <<'EOF'
+          ccflags-y += -I$(srctree)/security/selinux -I$(srctree)/security/selinux/include -I$(objtree)/security/selinux
+          obj-m += abi_probe.o
+          EOF
+          make -C ksrc O=out ARCH=arm64 \
+            CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            M="$PWD/probe_mod" abi_probe.s
+          python3 scripts/check_abi_asm.py probe_mod/abi_probe.s | tee out_artifacts/abi_report.txt
+
+      - name: Build kernelsu_debug.ko and kernelsu.ko
+        env:
+          STRICT_ABI: ${{ github.event.inputs.strict_abi || '0' }}
+        run: |
+          EXTRA_FLAGS=""
+          if [ "$STRICT_ABI" = "1" ]; then
+            EXTRA_FLAGS="EXTRA_CFLAGS=-DKSU_STRICT_ABI=1"
+          fi
+
+          echo "=== Building kernelsu_debug.ko ==="
+          make -C ksrc O=out ARCH=arm64 \
+            CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
+            OBJCOPY="$OBJCOPY_BIN" OBJDUMP="$OBJDUMP_BIN" STRIP="$STRIP_BIN" \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            KBUILD_MODPOST_WARN=1 KSU_DEBUG=1 $EXTRA_FLAGS \
+            M="$PWD/ksu_kernel" clean modules -j$(nproc)
+          cp ksu_kernel/kernelsu.ko out_artifacts/kernelsu_debug.ko
+
+          echo "=== Building kernelsu.ko (release) ==="
+          make -C ksrc O=out ARCH=arm64 \
+            CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
+            OBJCOPY="$OBJCOPY_BIN" OBJDUMP="$OBJDUMP_BIN" STRIP="$STRIP_BIN" \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            KBUILD_MODPOST_WARN=1 KSU_DEBUG=0 $EXTRA_FLAGS \
+            M="$PWD/ksu_kernel" clean modules -j$(nproc)
+          cp ksu_kernel/kernelsu.ko out_artifacts/kernelsu.ko
+
+          echo "=== modinfo & undefined symbols ==="
+          (
+            echo "--- modinfo ---"
+            modinfo out_artifacts/kernelsu.ko || true
+            echo "--- __versions ---"
+            aarch64-linux-gnu-objdump -s -j __versions out_artifacts/kernelsu.ko || true
+            echo "--- UND symbols ---"
+            aarch64-linux-gnu-nm -u out_artifacts/kernelsu.ko || true
+          ) | tee out_artifacts/modinfo.txt
+
+      - name: Build ksuinit & ksu_testload (aarch64 static musl)
+        run: |
+          rustup target add aarch64-unknown-linux-musl
+          cd ksuinit_419
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=aarch64-linux-gnu-gcc \
+            cargo build --release --target aarch64-unknown-linux-musl --bins
+          cp target/aarch64-unknown-linux-musl/release/ksuinit ../out_artifacts/ksuinit
+          cp target/aarch64-unknown-linux-musl/release/ksu_testload ../out_artifacts/ksu_testload
+          file ../out_artifacts/ksuinit ../out_artifacts/ksu_testload
+          ls -lh ../out_artifacts/
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ksu-v331-elish-419-lkm
+          path: out_artifacts/
