@@ -48,15 +48,39 @@ EXPECTED = {
     "TASK_ALLOC_LOCK": 0x988,
     "TASK_PI_LOCK": 0x98c,
     "TASK_PAGEFAULT_DIS": 0xbb8,
+    "INODE_SIZE": 0x2d8,
+    "INODE_I_MODE": 0x0,
+    "INODE_I_FLAGS": 0xc,
+    "INODE_I_SB": 0x28,
+    "INODE_I_MAPPING": 0x30,
     "INODE_I_SECURITY": 0x38,
+    "INODE_I_SIZE": 0x50,
+    "INODE_I_FSNOTIFY_MARKS": 0x2a8,
+    "MM_PGD": 0x40,
+    "MM_USERS": 0x48,
+    "FILE_F_PATH": 0x10,
+    "FILE_F_INODE": 0x20,
     "FILE_F_OP": 0x28,
     "FILE_F_COUNT": 0x38,
     "FILE_F_FLAGS": 0x40,
     "FILE_F_MODE": 0x44,
+    "FILE_F_MAPPING": 0xf0,
     "FOPS_OPEN": 0x68,
     "FOPS_FLUSH": 0x70,
     "FOPS_FADVISE": 0xf8,
+    "DENTRY_D_INODE": 0x30,
     "DENTRY_D_OP": 0x60,
+    "DENTRY_D_SB": 0x68,
+    "VFSMOUNT_MNT_SB": 0x8,
+    "SB_SIZE": 0x6c0,
+    "SB_S_FS_INFO": 0x450,
+    "NSPROXY_MNT_NS": 0x18,
+    "FS_STRUCT_PWD": 0x28,
+    "KPROBE_ADDR": 0x28,
+    "KPROBE_SYMBOL_NAME": 0x30,
+    "KPROBE_OFFSET": 0x38,
+    "FSNOTIFY_MARK_MASK": 0x0,
+    "FSNOTIFY_MARK_GROUP": 0x8,
     "SEC_HOOK_LIST_SZ": 0x28,
     "SE_ENFORCING": 0x0,
     "SE_CHECKREQPROT": 0x1,
@@ -70,6 +94,10 @@ EXPECTED = {
     "SS_STATUS_PAGE": 0x218,
     "SS_STATUS_LOCK": 0x220,
     "POLICYDB_LEN": 0x1d8,
+    "PT_REGS_ORIG_X0": 0x110,
+    "PT_REGS_SYSCALLNO": 0x118,
+    "PT_REGS_SIZE": 0x130,
+    "THREAD_SIZE_VAL": 0x4000,
 }
 
 asm = open(sys.argv[1]).read()
@@ -92,7 +120,7 @@ for k, exp in EXPECTED.items():
             mismatches += 1
         print(f"{k:22s} {hex(act):>10s} {hex(exp):>10s} {delta:+10d}  {status}")
 
-for extra in ("MOD_SIZE", "TASK_SIZE_BYTES"):
+for extra in ("MOD_SIZE", "TASK_SIZE_BYTES", "NR_SYSCALLS_VAL"):
     if extra in found:
         print(f"{extra:22s} {hex(found[extra]):>10s} (info)")
 

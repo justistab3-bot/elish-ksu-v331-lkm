@@ -1,10 +1,19 @@
 #include <linux/module.h>
 #include <linux/sched.h>
+#include <linux/mm_types.h>
 #include <linux/cred.h>
 #include <linux/fs.h>
+#include <linux/mount.h>
+#include <linux/fs_struct.h>
+#include <linux/nsproxy.h>
+#include <linux/kprobes.h>
+#include <linux/fsnotify_backend.h>
 #include <linux/dcache.h>
 #include <linux/seccomp.h>
 #include <linux/lsm_hooks.h>
+#include <asm/ptrace.h>
+#include <asm/thread_info.h>
+#include <asm/unistd.h>
 #include "security.h"
 #include "ss/services.h"
 #include "ss/policydb.h"
@@ -69,16 +78,40 @@ static void __used ksu_elish_abi_assertions(void)
     BUILD_BUG_ON(offsetof(struct task_struct, pi_lock) != 0x98c);
     BUILD_BUG_ON(offsetof(struct task_struct, pagefault_disabled) != 0xbb8);
 
-    /* VFS & SELinux */
+    /* mm_struct, VFS, kprobes, fsnotify & SELinux */
+    BUILD_BUG_ON(offsetof(struct mm_struct, pgd) != 0x40);
+    BUILD_BUG_ON(offsetof(struct mm_struct, mm_users) != 0x48);
+    BUILD_BUG_ON(sizeof(struct inode) != 0x2d8);
+    BUILD_BUG_ON(offsetof(struct inode, i_mode) != 0x0);
+    BUILD_BUG_ON(offsetof(struct inode, i_flags) != 0xc);
+    BUILD_BUG_ON(offsetof(struct inode, i_sb) != 0x28);
+    BUILD_BUG_ON(offsetof(struct inode, i_mapping) != 0x30);
     BUILD_BUG_ON(offsetof(struct inode, i_security) != 0x38);
+    BUILD_BUG_ON(offsetof(struct inode, i_size) != 0x50);
+    BUILD_BUG_ON(offsetof(struct inode, i_fsnotify_marks) != 0x2a8);
+    BUILD_BUG_ON(offsetof(struct file, f_path) != 0x10);
+    BUILD_BUG_ON(offsetof(struct file, f_inode) != 0x20);
     BUILD_BUG_ON(offsetof(struct file, f_op) != 0x28);
     BUILD_BUG_ON(offsetof(struct file, f_count) != 0x38);
     BUILD_BUG_ON(offsetof(struct file, f_flags) != 0x40);
     BUILD_BUG_ON(offsetof(struct file, f_mode) != 0x44);
+    BUILD_BUG_ON(offsetof(struct file, f_mapping) != 0xf0);
     BUILD_BUG_ON(offsetof(struct file_operations, open) != 0x68);
     BUILD_BUG_ON(offsetof(struct file_operations, flush) != 0x70);
     BUILD_BUG_ON(offsetof(struct file_operations, fadvise) != 0xf8);
+    BUILD_BUG_ON(offsetof(struct dentry, d_inode) != 0x30);
     BUILD_BUG_ON(offsetof(struct dentry, d_op) != 0x60);
+    BUILD_BUG_ON(offsetof(struct dentry, d_sb) != 0x68);
+    BUILD_BUG_ON(offsetof(struct vfsmount, mnt_sb) != 0x8);
+    BUILD_BUG_ON(sizeof(struct super_block) != 0x6c0);
+    BUILD_BUG_ON(offsetof(struct super_block, s_fs_info) != 0x450);
+    BUILD_BUG_ON(offsetof(struct nsproxy, mnt_ns) != 0x18);
+    BUILD_BUG_ON(offsetof(struct fs_struct, pwd) != 0x28);
+    BUILD_BUG_ON(offsetof(struct kprobe, addr) != 0x28);
+    BUILD_BUG_ON(offsetof(struct kprobe, symbol_name) != 0x30);
+    BUILD_BUG_ON(offsetof(struct kprobe, offset) != 0x38);
+    BUILD_BUG_ON(offsetof(struct fsnotify_mark, mask) != 0x0);
+    BUILD_BUG_ON(offsetof(struct fsnotify_mark, group) != 0x8);
     BUILD_BUG_ON(sizeof(struct security_hook_list) != 0x28);
     BUILD_BUG_ON(offsetof(struct selinux_state, enforcing) != 0x0);
     BUILD_BUG_ON(offsetof(struct selinux_state, checkreqprot) != 0x1);
@@ -89,5 +122,10 @@ static void __used ksu_elish_abi_assertions(void)
     BUILD_BUG_ON(offsetof(struct selinux_ss, policydb) != 0x8);
     BUILD_BUG_ON(offsetof(struct selinux_ss, policy_rwlock) != 0x1f8);
     BUILD_BUG_ON(offsetof(struct policydb, len) != 0x1d8);
+    BUILD_BUG_ON(offsetof(struct pt_regs, orig_x0) != 0x110);
+    BUILD_BUG_ON(offsetof(struct pt_regs, syscallno) != 0x118);
+    BUILD_BUG_ON(sizeof(struct pt_regs) != 0x130);
+    BUILD_BUG_ON(THREAD_SIZE != 0x4000);
+    BUILD_BUG_ON(__NR_syscalls > 0x1ba);
 }
 #endif

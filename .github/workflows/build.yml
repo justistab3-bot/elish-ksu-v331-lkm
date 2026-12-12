@@ -99,6 +99,17 @@ jobs:
             CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
             OBJCOPY="$OBJCOPY_BIN" OBJDUMP="$OBJDUMP_BIN" STRIP="$STRIP_BIN" \
             CROSS_COMPILE=aarch64-linux-gnu- \
+            olddefconfig
+
+          # Strip any HuberyBrook `default y` Kconfig options not enabled in device.config
+          # (e.g. CONFIG_SPECULATIVE_PAGE_FAULT which shifts mm_struct->pgd by +8 bytes!)
+          python3 scripts/sync_kconfig.py
+
+          make -C ksrc O=out ARCH=arm64 \
+            HOSTCC=gcc HOSTCXX=g++ \
+            CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
+            OBJCOPY="$OBJCOPY_BIN" OBJDUMP="$OBJDUMP_BIN" STRIP="$STRIP_BIN" \
+            CROSS_COMPILE=aarch64-linux-gnu- \
             olddefconfig modules_prepare -j$(nproc)
 
           # Generate SELinux flask.h and av_permissions.h (needed by security/selinux/include/security.h)
@@ -108,6 +119,8 @@ jobs:
             ksrc/out/security/selinux/av_permissions.h
 
           cp Module.symvers ksrc/out/Module.symvers
+          echo "=== Verify critical Kconfig options ==="
+          grep -E 'CONFIG_SPECULATIVE_PAGE_FAULT|CONFIG_ARM64_LSE_ATOMICS' ksrc/out/.config || true
           echo "=== Generated utsrelease.h ==="
           cat ksrc/out/include/generated/utsrelease.h
 

@@ -1,11 +1,20 @@
 #include <linux/module.h>
 #include <linux/sched.h>
+#include <linux/mm_types.h>
 #include <linux/cred.h>
 #include <linux/fs.h>
+#include <linux/mount.h>
+#include <linux/fs_struct.h>
+#include <linux/nsproxy.h>
+#include <linux/kprobes.h>
+#include <linux/fsnotify_backend.h>
 #include <linux/dcache.h>
 #include <linux/seccomp.h>
 #include <linux/lsm_hooks.h>
 #include <linux/kbuild.h>
+#include <asm/ptrace.h>
+#include <asm/thread_info.h>
+#include <asm/unistd.h>
 #include "security.h"
 #include "ss/services.h"
 #include "ss/policydb.h"
@@ -63,15 +72,39 @@ void abi_probe_emit(void)
     DEFINE(TASK_PAGEFAULT_DIS, offsetof(struct task_struct, pagefault_disabled));
     DEFINE(TASK_SIZE_BYTES, sizeof(struct task_struct));
 
+    DEFINE(INODE_SIZE, sizeof(struct inode));
+    DEFINE(INODE_I_MODE, offsetof(struct inode, i_mode));
+    DEFINE(INODE_I_FLAGS, offsetof(struct inode, i_flags));
+    DEFINE(INODE_I_SB, offsetof(struct inode, i_sb));
+    DEFINE(INODE_I_MAPPING, offsetof(struct inode, i_mapping));
     DEFINE(INODE_I_SECURITY, offsetof(struct inode, i_security));
+    DEFINE(INODE_I_SIZE, offsetof(struct inode, i_size));
+    DEFINE(INODE_I_FSNOTIFY_MARKS, offsetof(struct inode, i_fsnotify_marks));
+    DEFINE(MM_PGD, offsetof(struct mm_struct, pgd));
+    DEFINE(MM_USERS, offsetof(struct mm_struct, mm_users));
+    DEFINE(FILE_F_PATH, offsetof(struct file, f_path));
+    DEFINE(FILE_F_INODE, offsetof(struct file, f_inode));
     DEFINE(FILE_F_OP, offsetof(struct file, f_op));
     DEFINE(FILE_F_COUNT, offsetof(struct file, f_count));
     DEFINE(FILE_F_FLAGS, offsetof(struct file, f_flags));
     DEFINE(FILE_F_MODE, offsetof(struct file, f_mode));
+    DEFINE(FILE_F_MAPPING, offsetof(struct file, f_mapping));
     DEFINE(FOPS_OPEN, offsetof(struct file_operations, open));
     DEFINE(FOPS_FLUSH, offsetof(struct file_operations, flush));
     DEFINE(FOPS_FADVISE, offsetof(struct file_operations, fadvise));
+    DEFINE(DENTRY_D_INODE, offsetof(struct dentry, d_inode));
     DEFINE(DENTRY_D_OP, offsetof(struct dentry, d_op));
+    DEFINE(DENTRY_D_SB, offsetof(struct dentry, d_sb));
+    DEFINE(VFSMOUNT_MNT_SB, offsetof(struct vfsmount, mnt_sb));
+    DEFINE(SB_SIZE, sizeof(struct super_block));
+    DEFINE(SB_S_FS_INFO, offsetof(struct super_block, s_fs_info));
+    DEFINE(NSPROXY_MNT_NS, offsetof(struct nsproxy, mnt_ns));
+    DEFINE(FS_STRUCT_PWD, offsetof(struct fs_struct, pwd));
+    DEFINE(KPROBE_ADDR, offsetof(struct kprobe, addr));
+    DEFINE(KPROBE_SYMBOL_NAME, offsetof(struct kprobe, symbol_name));
+    DEFINE(KPROBE_OFFSET, offsetof(struct kprobe, offset));
+    DEFINE(FSNOTIFY_MARK_MASK, offsetof(struct fsnotify_mark, mask));
+    DEFINE(FSNOTIFY_MARK_GROUP, offsetof(struct fsnotify_mark, group));
     DEFINE(SEC_HOOK_LIST_SZ, sizeof(struct security_hook_list));
 
     DEFINE(SE_ENFORCING, offsetof(struct selinux_state, enforcing));
@@ -86,4 +119,10 @@ void abi_probe_emit(void)
     DEFINE(SS_STATUS_PAGE, offsetof(struct selinux_ss, status_page));
     DEFINE(SS_STATUS_LOCK, offsetof(struct selinux_ss, status_lock));
     DEFINE(POLICYDB_LEN, offsetof(struct policydb, len));
+
+    DEFINE(PT_REGS_ORIG_X0, offsetof(struct pt_regs, orig_x0));
+    DEFINE(PT_REGS_SYSCALLNO, offsetof(struct pt_regs, syscallno));
+    DEFINE(PT_REGS_SIZE, sizeof(struct pt_regs));
+    DEFINE(THREAD_SIZE_VAL, THREAD_SIZE);
+    DEFINE(NR_SYSCALLS_VAL, __NR_syscalls);
 }
