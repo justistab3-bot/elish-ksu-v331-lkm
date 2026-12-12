@@ -3,6 +3,8 @@
 #include <linux/rculist.h>
 #include <linux/mutex.h>
 #include <linux/task_work.h>
+#include <linux/sched/task.h>
+#include <linux/pid.h>
 #include <linux/capability.h>
 #include <linux/compiler.h>
 #include <linux/fs.h>

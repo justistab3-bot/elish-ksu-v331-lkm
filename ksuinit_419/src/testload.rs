@@ -18,7 +18,11 @@ fn main() {
         params
     );
     match ksuinit::load_module(&data, &params) {
-        Ok(()) => println!("ksu_testload: SUCCESS!"),
+        Ok(()) => {
+            println!("ksu_testload: init_module SUCCESS!");
+            let active = ksuinit::has_kernelsu();
+            println!("ksu_testload: has_kernelsu() = {}", active);
+        }
         Err(e) => {
             eprintln!("ksu_testload: FAILED: {e:#}");
             std::process::exit(2);

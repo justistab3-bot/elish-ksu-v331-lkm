@@ -5,6 +5,11 @@
 #include <linux/version.h>
 #include <linux/lockdep.h>
 #include <linux/slab.h>
+#include <linux/mm.h>
+#include <linux/mutex.h>
+#include <linux/sched.h>
+#include <linux/cpumask.h>
+#include <linux/spinlock.h>
 #include <linux/string.h>
 
 #include <uapi/linux/sched/types.h>

@@ -7,6 +7,7 @@
 #include <linux/gfp.h>
 #include <linux/printk.h>
 #include <linux/slab.h>
+#include <linux/mm.h>
 #include <linux/version.h>
 #include <linux/vmalloc.h>
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 1, 0)

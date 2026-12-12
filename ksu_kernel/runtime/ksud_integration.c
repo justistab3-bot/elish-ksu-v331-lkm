@@ -19,6 +19,8 @@
 #include <linux/workqueue.h>
 #include <linux/uio.h>
 #include <linux/stat.h>
+#include <linux/sched/signal.h>
+#include <asm/unistd.h>
 
 #include "arch.h"
 #include "klog.h" // IWYU pragma: keep

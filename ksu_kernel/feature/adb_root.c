@@ -1,5 +1,6 @@
 
 #include <asm/ptrace.h>
+#include <linux/kernel.h>
 #include <linux/namei.h>
 #include <linux/path.h>
 #include <linux/printk.h>

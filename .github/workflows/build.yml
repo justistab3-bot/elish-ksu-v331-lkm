@@ -165,9 +165,13 @@ jobs:
 
       - name: Build ksuinit & ksu_testload (aarch64 static musl)
         run: |
+          rustc --version
+          cargo --version
           rustup target add aarch64-unknown-linux-musl
           cd ksuinit_419
-          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=aarch64-linux-gnu-gcc \
+          RUSTFLAGS="-C target-feature=+crt-static" \
+            cargo build --release --target aarch64-unknown-linux-musl --bins || \
+          RUSTFLAGS="-C target-feature=+crt-static -C link-self-contained=yes -C linker=rust-lld -C linker-flavor=gnu-lld" \
             cargo build --release --target aarch64-unknown-linux-musl --bins
           cp target/aarch64-unknown-linux-musl/release/ksuinit ../out_artifacts/ksuinit
           cp target/aarch64-unknown-linux-musl/release/ksu_testload ../out_artifacts/ksu_testload

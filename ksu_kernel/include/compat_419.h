@@ -12,15 +12,25 @@
 #endif
 #endif
 
+#ifndef fallthrough
+#if defined(__has_attribute) && __has_attribute(__fallthrough__)
+#define fallthrough __attribute__((__fallthrough__))
+#else
+#define fallthrough do {} while (0)
+#endif
+#endif
+
 /*
  * This device's 4.19.325-perf-gc22fd1a13cba kernel ALREADY has
- * copy_to_kernel_nofault, copy_from_user_nofault, and strncpy_from_user_nofault
- * compiled into vmlinux (verified in kallsyms). Declare them if the header tree
- * lacks prototypes; ksuinit resolves them via /proc/kallsyms at load time.
+ * copy_to_kernel_nofault, copy_from_user_nofault, copy_to_user_nofault, and
+ * strncpy_from_user_nofault compiled into vmlinux (verified in kallsyms).
+ * Declare them if the header tree lacks prototypes; ksuinit resolves them
+ * via /proc/kallsyms at load time.
  */
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 8, 0)
 extern long copy_to_kernel_nofault(void *dst, const void *src, size_t size);
 extern long copy_from_user_nofault(void *dst, const void __user *src, size_t size);
+extern long copy_to_user_nofault(void __user *dst, const void *src, size_t size);
 extern long strncpy_from_user_nofault(char *dst, const void __user *unsafe_addr, long count);
 #endif
 
