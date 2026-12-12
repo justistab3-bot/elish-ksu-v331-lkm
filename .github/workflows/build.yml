@@ -84,28 +84,7 @@ jobs:
           fi
 
           # Ensure selinux_cred / selinux_inode exist in objsec.h using selinux_blob_sizes (matching boot.img)
-          if ! grep -q "selinux_cred(" ksrc/security/selinux/include/objsec.h; then
-            echo "Injecting boot.img-matched selinux_cred/selinux_inode into objsec.h"
-            python3 -c '
-p = "ksrc/security/selinux/include/objsec.h"
-s = open(p).read()
-ins = """
-extern struct { int lbs_cred, lbs_file, lbs_inode, lbs_ipc, lbs_msg_msg; } selinux_blob_sizes;
-static inline struct task_security_struct *selinux_cred(const struct cred *cred)
-{
-    if (!cred || !cred->security) return NULL;
-    return (struct task_security_struct *)((char *)cred->security + selinux_blob_sizes.lbs_cred);
-}
-static inline struct inode_security_struct *selinux_inode(const struct inode *inode)
-{
-    if (!inode || !inode->i_security) return NULL;
-    return (struct inode_security_struct *)((char *)inode->i_security + selinux_blob_sizes.lbs_inode);
-}
-"""
-idx = s.rfind("#endif")
-open(p, "w").write(s[:idx] + ins + s[idx:])
-'
-          fi
+          python3 scripts/patch_objsec.py
 
           make -C ksrc O=out ARCH=arm64 \
             CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
