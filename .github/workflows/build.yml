@@ -86,12 +86,21 @@ jobs:
           # Ensure selinux_cred / selinux_inode exist in objsec.h using selinux_blob_sizes (matching boot.img)
           python3 scripts/patch_objsec.py
 
+          # Prevent scripts/setlocalversion from appending '+' to UTS_RELEASE
+          touch ksrc/.scmversion
+
           make -C ksrc O=out ARCH=arm64 \
             HOSTCC=gcc HOSTCXX=g++ \
             CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
             OBJCOPY="$OBJCOPY_BIN" OBJDUMP="$OBJDUMP_BIN" STRIP="$STRIP_BIN" \
             CROSS_COMPILE=aarch64-linux-gnu- \
             olddefconfig modules_prepare -j$(nproc)
+
+          # Generate SELinux flask.h and av_permissions.h (needed by security/selinux/include/security.h)
+          mkdir -p ksrc/out/security/selinux
+          ksrc/out/scripts/selinux/genheaders/genheaders \
+            ksrc/out/security/selinux/flask.h \
+            ksrc/out/security/selinux/av_permissions.h
 
           cp Module.symvers ksrc/out/Module.symvers
           echo "=== Generated utsrelease.h ==="
