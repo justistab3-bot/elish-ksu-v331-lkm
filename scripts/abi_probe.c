@@ -1,5 +1,6 @@
 #include <linux/module.h>
 #include <linux/sched.h>
+#include <linux/sched/signal.h>
 #include <linux/mm_types.h>
 #include <linux/cred.h>
 #include <linux/fs.h>
@@ -127,5 +128,6 @@ void abi_probe_emit(void)
     DEFINE(PT_REGS_SYSCALLNO, offsetof(struct pt_regs, syscallno));
     DEFINE(PT_REGS_SIZE, sizeof(struct pt_regs));
     DEFINE(THREAD_SIZE_VAL, THREAD_SIZE);
+    DEFINE(SIGNAL_THREAD_HEAD, offsetof(struct signal_struct, thread_head));
     DEFINE(NR_SYSCALLS_VAL, __NR_syscalls);
 }

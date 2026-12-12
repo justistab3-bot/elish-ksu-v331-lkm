@@ -10,9 +10,11 @@
 #include <linux/task_work.h>
 #include <linux/uaccess.h>
 #include <linux/version.h>
+#include <asm/unistd.h>
 
 #include "uapi/supercall.h"
 #include "supercall/internal.h"
+#include "hook/syscall_hook.h"
 #include "arch.h"
 #include "util.h"
 #include "klog.h" // IWYU pragma: keep
@@ -99,6 +101,7 @@ bool ksu_is_su_session_fd(const struct file *filp)
     return context && (context->permissions & KSU_DRIVER_PERMISSION_SU_SESSION);
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
 static void ksu_install_fd_tw_func(struct callback_head *cb)
 {
     struct ksu_install_fd_tw *tw = container_of(cb, struct ksu_install_fd_tw, cb);
@@ -117,7 +120,7 @@ static int reboot_handler_pre(struct kprobe *p, struct pt_regs *regs)
 {
     struct pt_regs *real_regs = PT_REAL_REGS(regs);
     int magic1 = (int)PT_REGS_SYSCALL_PARM1(real_regs);
-    int magic2 = (int)PT_REGS_PARM2(real_regs);
+    int magic2 = (int)PT_REGS_SYSCALL_PARM2(real_regs);
 
     if (magic1 == KSU_INSTALL_MAGIC1 && magic2 == KSU_INSTALL_MAGIC2) {
         struct ksu_install_fd_tw *tw;
@@ -143,23 +146,63 @@ static struct kprobe reboot_kp = {
     .symbol_name = REBOOT_SYMBOL,
     .pre_handler = reboot_handler_pre,
 };
+#else
+/*
+ * Linux 4.19 arm64 kprobes relies on EL1 hardware single-step (MDSCR_EL1.SS),
+ * which is suppressed by TZ/EL2 on retail SM8250 devices. Hook __NR_reboot
+ * directly in sys_call_table instead (zero kprobes, sleepable syscall context).
+ */
+static long (*orig_sys_reboot)(const struct pt_regs *regs);
+
+static long __nocfi ksu_sys_reboot(const struct pt_regs *regs)
+{
+    int magic1 = (int)PT_REGS_SYSCALL_PARM1(regs);
+    int magic2 = (int)PT_REGS_PARM2(regs);
+
+    if (magic1 == KSU_INSTALL_MAGIC1 && magic2 == KSU_INSTALL_MAGIC2) {
+        int __user *outp = (int __user *)PT_REGS_SYSCALL_PARM4(regs);
+        int fd = ksu_install_fd();
+
+        pr_info("[%d] install ksu fd: %d\n", current->pid, fd);
+        if (fd >= 0 && copy_to_user(outp, &fd, sizeof(fd))) {
+            pr_err("install ksu fd reply err\n");
+            ksu_close_fd(fd);
+            return -EFAULT;
+        }
+        return -EINVAL;
+    }
+
+    if (orig_sys_reboot)
+        return orig_sys_reboot(regs);
+    return -ENOSYS;
+}
+#endif
 
 void __init ksu_supercalls_init(void)
 {
-    int rc;
-
     ksu_supercall_dump_commands();
 
-    rc = register_kprobe(&reboot_kp);
-    if (rc) {
-        pr_err("reboot kprobe failed: %d\n", rc);
-    } else {
-        pr_info("reboot kprobe registered successfully\n");
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
+    {
+        int rc = register_kprobe(&reboot_kp);
+        if (rc) {
+            pr_err("reboot kprobe failed: %d\n", rc);
+        } else {
+            pr_info("reboot kprobe registered successfully\n");
+        }
     }
+#else
+    ksu_syscall_table_hook(__NR_reboot, ksu_sys_reboot, &orig_sys_reboot);
+    pr_info("reboot syscall hook registered successfully\n");
+#endif
 }
 
 void __exit ksu_supercalls_exit(void)
 {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
     unregister_kprobe(&reboot_kp);
+#else
+    ksu_syscall_table_unhook(__NR_reboot);
+#endif
     ksu_supercall_cleanup_state();
 }

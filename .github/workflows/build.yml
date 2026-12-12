@@ -180,9 +180,9 @@ jobs:
             aarch64-linux-gnu-nm -u out_artifacts/kernelsu.ko || true
           ) | tee out_artifacts/modinfo.txt
           for ko in out_artifacts/kernelsu.ko out_artifacts/kernelsu_debug.ko; do
-            if aarch64-linux-gnu-nm -u "$ko" | grep -qE '__ll_sc_atomic|__compiletime_assert'; then
+            if aarch64-linux-gnu-nm -u "$ko" | grep -qE '__ll_sc_atomic|__compiletime_assert|register_kprobe|register_kretprobe'; then
               echo "ERROR: forbidden undefined symbol in $ko"
-              aarch64-linux-gnu-nm -u "$ko" | grep -E '__ll_sc_atomic|__compiletime_assert'
+              aarch64-linux-gnu-nm -u "$ko" | grep -E '__ll_sc_atomic|__compiletime_assert|register_kprobe|register_kretprobe'
               exit 1
             fi
           done

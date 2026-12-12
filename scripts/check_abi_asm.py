@@ -101,6 +101,7 @@ EXPECTED = {
     "PT_REGS_SYSCALLNO": 0x118,
     "PT_REGS_SIZE": 0x140,
     "THREAD_SIZE_VAL": 0x4000,
+    "SIGNAL_THREAD_HEAD": 0x10,
 }
 
 asm = open(sys.argv[1]).read()

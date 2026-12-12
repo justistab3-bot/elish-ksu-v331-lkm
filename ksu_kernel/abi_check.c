@@ -1,5 +1,6 @@
 #include <linux/module.h>
 #include <linux/sched.h>
+#include <linux/sched/signal.h>
 #include <linux/mm_types.h>
 #include <linux/cred.h>
 #include <linux/fs.h>
@@ -129,6 +130,7 @@ static void __used ksu_elish_abi_assertions(void)
     BUILD_BUG_ON(offsetof(struct pt_regs, syscallno) != 0x118);
     BUILD_BUG_ON(sizeof(struct pt_regs) != 0x140);
     BUILD_BUG_ON(THREAD_SIZE != 0x4000);
+    BUILD_BUG_ON(offsetof(struct signal_struct, thread_head) != 0x10);
     BUILD_BUG_ON(__NR_syscalls > 0x1ba);
 }
 #endif
