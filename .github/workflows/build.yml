@@ -71,10 +71,13 @@ jobs:
         run: |
           mkdir -p ksrc/out
           cp device.config ksrc/out/.config
-          # Lock exact vermagic localversion and disable module signing at build time (preserving CONFIG_MODULE_SIG=y ABI)
+          # Lock exact vermagic localversion, match boot.img inline LL/SC atomics (no ARM64_LSE_ATOMICS),
+          # and disable module signing at build time (preserving CONFIG_MODULE_SIG=y ABI)
           sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="-perf-gc22fd1a13cba"/' ksrc/out/.config
           sed -i 's/^CONFIG_MODULE_SIG_ALL=y/# CONFIG_MODULE_SIG_ALL is not set/' ksrc/out/.config
           sed -i 's/^CONFIG_KSU=.*/# CONFIG_KSU is not set/' ksrc/out/.config
+          sed -i '/CONFIG_ARM64_LSE_ATOMICS/d' ksrc/out/.config
+          echo '# CONFIG_ARM64_LSE_ATOMICS is not set' >> ksrc/out/.config
 
           # Apply optional local header patches if present
           if [ -d patches ]; then
@@ -162,6 +165,10 @@ jobs:
             echo "--- UND symbols ---"
             aarch64-linux-gnu-nm -u out_artifacts/kernelsu.ko || true
           ) | tee out_artifacts/modinfo.txt
+          if aarch64-linux-gnu-nm -u out_artifacts/kernelsu.ko | grep -q '__ll_sc_atomic'; then
+            echo "ERROR: unexpected __ll_sc_atomic symbols present (ARM64_LSE_ATOMICS still enabled)"
+            exit 1
+          fi
 
       - name: Build ksuinit & ksu_testload (aarch64 static musl)
         run: |
