@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            bc bison flex libssl-dev libelf-dev python3 curl wget ca-certificates gnupg \
+            bc bison flex libssl-dev libelf-dev python3 curl wget ca-certificates gnupg ccache \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu musl-tools lsb-release software-properties-common
           # Try installing clang-21 / lld-21 (matches device Ubuntu clang 21.1.8); fallback to distro clang
           if wget -qO /tmp/llvm.sh https://apt.llvm.org/llvm.sh; then
@@ -87,6 +87,7 @@ jobs:
           python3 scripts/patch_objsec.py
 
           make -C ksrc O=out ARCH=arm64 \
+            HOSTCC=gcc HOSTCXX=g++ \
             CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
             OBJCOPY="$OBJCOPY_BIN" OBJDUMP="$OBJDUMP_BIN" STRIP="$STRIP_BIN" \
             CROSS_COMPILE=aarch64-linux-gnu- \
@@ -106,6 +107,7 @@ jobs:
           obj-m += abi_probe.o
           EOF
           make -C ksrc O=out ARCH=arm64 \
+            HOSTCC=gcc HOSTCXX=g++ \
             CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
             CROSS_COMPILE=aarch64-linux-gnu- \
             M="$PWD/probe_mod" abi_probe.s
@@ -122,6 +124,7 @@ jobs:
 
           echo "=== Building kernelsu_debug.ko ==="
           make -C ksrc O=out ARCH=arm64 \
+            HOSTCC=gcc HOSTCXX=g++ \
             CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
             OBJCOPY="$OBJCOPY_BIN" OBJDUMP="$OBJDUMP_BIN" STRIP="$STRIP_BIN" \
             CROSS_COMPILE=aarch64-linux-gnu- \
@@ -131,6 +134,7 @@ jobs:
 
           echo "=== Building kernelsu.ko (release) ==="
           make -C ksrc O=out ARCH=arm64 \
+            HOSTCC=gcc HOSTCXX=g++ \
             CC="$CC_BIN" LD="$LD_BIN" AR="$AR_BIN" NM="$NM_BIN" \
             OBJCOPY="$OBJCOPY_BIN" OBJDUMP="$OBJDUMP_BIN" STRIP="$STRIP_BIN" \
             CROSS_COMPILE=aarch64-linux-gnu- \
