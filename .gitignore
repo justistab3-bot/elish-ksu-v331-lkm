@@ -1,0 +1,7 @@
+out_artifacts/
+HANDOFF.md
+__pycache__/
+*.pyc
+*.img
+*.ko
+*.zip
