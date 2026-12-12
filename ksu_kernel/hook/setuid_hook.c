@@ -13,6 +13,7 @@
 #include <linux/uidgid.h>
 
 #include "policy/allowlist.h"
+#include "policy/app_profile.h"
 #include "hook/setuid_hook.h"
 #include "klog.h" // IWYU pragma: keep
 #include "manager/manager_identity.h"
@@ -28,10 +29,20 @@ int ksu_handle_setresuid(uid_t old_uid, uid_t new_uid)
     pr_info("handle_setresuid from %d to %d\n", old_uid, new_uid);
 
     if (unlikely(is_uid_manager(new_uid))) {
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 11, 0)
+        /*
+         * Linux 4.19 lacks seccomp action cache (5.11+), so Android's app
+         * seccomp filter traps __NR_reboot in manager/libksud.so with SIGSYS.
+         * Release seccomp for manager here (outside siglock; uses GFP_KERNEL).
+         */
+        ksu_disable_seccomp();
+        ksu_set_task_tracepoint_flag(current);
+#else
         spin_lock_irq(&current->sighand->siglock);
         ksu_seccomp_allow_cache(current->seccomp.filter, __NR_reboot);
         ksu_set_task_tracepoint_flag(current);
         spin_unlock_irq(&current->sighand->siglock);
+#endif
 
         pr_info("install fd for manager: %d\n", new_uid);
         ksu_install_fd();
@@ -40,9 +51,13 @@ int ksu_handle_setresuid(uid_t old_uid, uid_t new_uid)
 
     if (ksu_is_allow_uid_for_current(new_uid)) {
         if (current->seccomp.mode == SECCOMP_MODE_FILTER && current->seccomp.filter) {
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 11, 0)
+            ksu_disable_seccomp();
+#else
             spin_lock_irq(&current->sighand->siglock);
             ksu_seccomp_allow_cache(current->seccomp.filter, __NR_reboot);
             spin_unlock_irq(&current->sighand->siglock);
+#endif
         }
         ksu_set_task_tracepoint_flag(current);
     } else {

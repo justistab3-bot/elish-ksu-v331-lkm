@@ -35,8 +35,10 @@ void abi_probe_emit(void)
     DEFINE(CRED_FSUID, offsetof(struct cred, fsuid));
     DEFINE(CRED_FSGID, offsetof(struct cred, fsgid));
     DEFINE(CRED_SECURITY, offsetof(struct cred, security));
+    DEFINE(CRED_USER, offsetof(struct cred, user));
     DEFINE(CRED_GROUP_INFO, offsetof(struct cred, group_info));
     DEFINE(CRED_NON_RCU, offsetof(struct cred, non_rcu));
+    DEFINE(CRED_SIZE, sizeof(struct cred));
 
     DEFINE(TASK_TI_FLAGS, offsetof(struct task_struct, thread_info.flags));
     DEFINE(TASK_TI_ADDR_LIMIT, offsetof(struct task_struct, thread_info.addr_limit));
@@ -129,5 +131,7 @@ void abi_probe_emit(void)
     DEFINE(PT_REGS_SIZE, sizeof(struct pt_regs));
     DEFINE(THREAD_SIZE_VAL, THREAD_SIZE);
     DEFINE(SIGNAL_THREAD_HEAD, offsetof(struct signal_struct, thread_head));
+    DEFINE(SIGHAND_SIGLOCK, offsetof(struct sighand_struct, siglock));
+    DEFINE(TIF_SECCOMP_VAL, TIF_SECCOMP);
     DEFINE(NR_SYSCALLS_VAL, __NR_syscalls);
 }

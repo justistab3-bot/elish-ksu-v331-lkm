@@ -13,8 +13,10 @@ EXPECTED = {
     "CRED_FSUID": 0x1c,
     "CRED_FSGID": 0x20,
     "CRED_SECURITY": 0x78,
+    "CRED_USER": 0x80,
     "CRED_GROUP_INFO": 0x90,
     "CRED_NON_RCU": 0x98,
+    "CRED_SIZE": 0xa8,
     "TASK_TI_FLAGS": 0x0,
     "TASK_TI_ADDR_LIMIT": 0x40,
     "TASK_STACK": 0x60,
@@ -48,6 +50,7 @@ EXPECTED = {
     "TASK_ALLOC_LOCK": 0x988,
     "TASK_PI_LOCK": 0x98c,
     "TASK_PAGEFAULT_DIS": 0xbb8,
+    "TASK_SIZE_BYTES": 0x1240,
     "INODE_SIZE": 0x2d8,
     "INODE_I_MODE": 0x0,
     "INODE_I_FLAGS": 0xc,
@@ -102,6 +105,8 @@ EXPECTED = {
     "PT_REGS_SIZE": 0x140,
     "THREAD_SIZE_VAL": 0x4000,
     "SIGNAL_THREAD_HEAD": 0x10,
+    "SIGHAND_SIGLOCK": 0x808,
+    "TIF_SECCOMP_VAL": 11,
 }
 
 asm = open(sys.argv[1]).read()
@@ -124,7 +129,7 @@ for k, exp in EXPECTED.items():
             mismatches += 1
         print(f"{k:22s} {hex(act):>10s} {hex(exp):>10s} {delta:+10d}  {status}")
 
-for extra in ("MOD_SIZE", "TASK_SIZE_BYTES", "NR_SYSCALLS_VAL"):
+for extra in ("MOD_SIZE", "NR_SYSCALLS_VAL"):
     if extra in found:
         print(f"{extra:22s} {hex(found[extra]):>10s} (info)")
 

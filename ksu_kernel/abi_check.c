@@ -41,8 +41,10 @@ static void __used ksu_elish_abi_assertions(void)
     BUILD_BUG_ON(offsetof(struct cred, fsuid) != 0x1c);
     BUILD_BUG_ON(offsetof(struct cred, fsgid) != 0x20);
     BUILD_BUG_ON(offsetof(struct cred, security) != 0x78);
+    BUILD_BUG_ON(offsetof(struct cred, user) != 0x80);
     BUILD_BUG_ON(offsetof(struct cred, group_info) != 0x90);
     BUILD_BUG_ON(offsetof(struct cred, non_rcu) != 0x98);
+    BUILD_BUG_ON(sizeof(struct cred) != 0xa8);
 
     /* struct task_struct */
     BUILD_BUG_ON(offsetof(struct task_struct, thread_info.flags) != 0x0);
@@ -78,6 +80,7 @@ static void __used ksu_elish_abi_assertions(void)
     BUILD_BUG_ON(offsetof(struct task_struct, alloc_lock) != 0x988);
     BUILD_BUG_ON(offsetof(struct task_struct, pi_lock) != 0x98c);
     BUILD_BUG_ON(offsetof(struct task_struct, pagefault_disabled) != 0xbb8);
+    BUILD_BUG_ON(sizeof(struct task_struct) != 0x1240);
 
     /* mm_struct, VFS, kprobes, fsnotify & SELinux */
     BUILD_BUG_ON(offsetof(struct mm_struct, pgd) != 0x40);
@@ -131,6 +134,8 @@ static void __used ksu_elish_abi_assertions(void)
     BUILD_BUG_ON(sizeof(struct pt_regs) != 0x140);
     BUILD_BUG_ON(THREAD_SIZE != 0x4000);
     BUILD_BUG_ON(offsetof(struct signal_struct, thread_head) != 0x10);
+    BUILD_BUG_ON(offsetof(struct sighand_struct, siglock) != 0x808);
+    BUILD_BUG_ON(TIF_SECCOMP != 11);
     BUILD_BUG_ON(__NR_syscalls > 0x1ba);
 }
 #endif
