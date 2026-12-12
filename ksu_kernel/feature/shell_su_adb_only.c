@@ -1,4 +1,5 @@
 #include <linux/cred.h>
+#include <linux/init.h>
 #include <linux/rcupdate.h>
 #include <linux/sched.h>
 #include <linux/static_key.h>

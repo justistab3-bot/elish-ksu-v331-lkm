@@ -1,3 +1,5 @@
+#include <linux/init.h>
+#include <linux/errno.h>
 #include "selinux_hide.h"
 #include "policy/feature.h"
 #include "klog.h" // IWYU pragma: keep
