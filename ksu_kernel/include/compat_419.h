@@ -24,6 +24,14 @@ extern long copy_from_user_nofault(void *dst, const void __user *src, size_t siz
 extern long strncpy_from_user_nofault(char *dst, const void __user *unsafe_addr, long count);
 #endif
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
+struct inode;
+struct qstr;
+extern int security_inode_init_security_anon(struct inode *inode,
+					     const struct qstr *name,
+					     const struct inode *context_inode);
+#endif
+
 #ifndef untagged_addr
 #ifdef __aarch64__
 #define untagged_addr(addr)                                                    \

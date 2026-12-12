@@ -14,7 +14,7 @@ on:
         required: false
       strict_abi:
         description: 'Enable KSU_STRICT_ABI BUILD_BUG_ON'
-        default: '0'
+        default: '1'
         required: false
 
 jobs:
@@ -53,7 +53,7 @@ jobs:
             echo "OBJDUMP_BIN=llvm-objdump" >> $GITHUB_ENV
             echo "STRIP_BIN=llvm-strip" >> $GITHUB_ENV
           fi
-          $CC_BIN --version || clang --version
+          clang-21 --version || clang --version
 
       - name: Clone 4.19.325 kernel headers
         env:
@@ -85,6 +85,8 @@ jobs:
 
           # Ensure selinux_cred / selinux_inode exist in objsec.h using selinux_blob_sizes (matching boot.img)
           python3 scripts/patch_objsec.py
+          # Align task_struct (CONFIG_TASKS_TRACE_RCU) & selinux_state (guard disabled) with boot.img ABI
+          python3 scripts/patch_ksrc_abi.py
 
           # Prevent scripts/setlocalversion from appending '+' to UTS_RELEASE
           touch ksrc/.scmversion
@@ -124,7 +126,7 @@ jobs:
 
       - name: Build kernelsu_debug.ko and kernelsu.ko
         env:
-          STRICT_ABI: ${{ github.event.inputs.strict_abi || '0' }}
+          STRICT_ABI: ${{ github.event.inputs.strict_abi || '1' }}
         run: |
           EXTRA_FLAGS=""
           if [ "$STRICT_ABI" = "1" ]; then

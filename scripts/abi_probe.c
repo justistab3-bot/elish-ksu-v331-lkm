@@ -32,6 +32,17 @@ void abi_probe_emit(void)
     DEFINE(TASK_TI_ADDR_LIMIT, offsetof(struct task_struct, thread_info.addr_limit));
     DEFINE(TASK_STACK, offsetof(struct task_struct, stack));
     DEFINE(TASK_FLAGS, offsetof(struct task_struct, flags));
+    DEFINE(TASK_CPU, offsetof(struct task_struct, cpu));
+    DEFINE(TASK_ON_RQ, offsetof(struct task_struct, on_rq));
+    DEFINE(TASK_STATIC_PRIO, offsetof(struct task_struct, static_prio));
+    DEFINE(TASK_SE, offsetof(struct task_struct, se));
+    DEFINE(TASK_RT, offsetof(struct task_struct, rt));
+    DEFINE(TASK_DL, offsetof(struct task_struct, dl));
+    DEFINE(TASK_POLICY, offsetof(struct task_struct, policy));
+    DEFINE(TASK_NR_CPUS_ALLOWED, offsetof(struct task_struct, nr_cpus_allowed));
+    DEFINE(TASK_CPUS_ALLOWED, offsetof(struct task_struct, cpus_allowed));
+    DEFINE(TASK_RCU_NESTING, offsetof(struct task_struct, rcu_read_lock_nesting));
+    DEFINE(TASK_SCHED_INFO, offsetof(struct task_struct, sched_info));
     DEFINE(TASK_TASKS, offsetof(struct task_struct, tasks));
     DEFINE(TASK_MM, offsetof(struct task_struct, mm));
     DEFINE(TASK_THREAD_PID, offsetof(struct task_struct, thread_pid));
@@ -44,9 +55,11 @@ void abi_probe_emit(void)
     DEFINE(TASK_NSPROXY, offsetof(struct task_struct, nsproxy));
     DEFINE(TASK_SIGNAL, offsetof(struct task_struct, signal));
     DEFINE(TASK_SIGHAND, offsetof(struct task_struct, sighand));
+    DEFINE(TASK_WORKS, offsetof(struct task_struct, task_works));
     DEFINE(TASK_SECCOMP_MODE, offsetof(struct task_struct, seccomp.mode));
     DEFINE(TASK_SECCOMP_FILTER, offsetof(struct task_struct, seccomp.filter));
     DEFINE(TASK_ALLOC_LOCK, offsetof(struct task_struct, alloc_lock));
+    DEFINE(TASK_PI_LOCK, offsetof(struct task_struct, pi_lock));
     DEFINE(TASK_PAGEFAULT_DIS, offsetof(struct task_struct, pagefault_disabled));
     DEFINE(TASK_SIZE_BYTES, sizeof(struct task_struct));
 
@@ -54,6 +67,7 @@ void abi_probe_emit(void)
     DEFINE(FILE_F_OP, offsetof(struct file, f_op));
     DEFINE(FILE_F_COUNT, offsetof(struct file, f_count));
     DEFINE(FILE_F_FLAGS, offsetof(struct file, f_flags));
+    DEFINE(FILE_F_MODE, offsetof(struct file, f_mode));
     DEFINE(FOPS_OPEN, offsetof(struct file_operations, open));
     DEFINE(FOPS_FLUSH, offsetof(struct file_operations, flush));
     DEFINE(FOPS_FADVISE, offsetof(struct file_operations, fadvise));
@@ -61,6 +75,7 @@ void abi_probe_emit(void)
     DEFINE(SEC_HOOK_LIST_SZ, sizeof(struct security_hook_list));
 
     DEFINE(SE_ENFORCING, offsetof(struct selinux_state, enforcing));
+    DEFINE(SE_CHECKREQPROT, offsetof(struct selinux_state, checkreqprot));
     DEFINE(SE_INITIALIZED, offsetof(struct selinux_state, initialized));
     DEFINE(SE_AVC, offsetof(struct selinux_state, avc));
     DEFINE(SE_SS, offsetof(struct selinux_state, ss));
