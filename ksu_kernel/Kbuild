@@ -36,10 +36,13 @@ endif
 kernelsu-objs += policy/allowlist.o
 kernelsu-objs += policy/app_profile.o
 kernelsu-objs += policy/feature.o
+kernelsu-objs += policy/uid_policy.o
 
 kernelsu-objs += runtime/boot_event.o
 kernelsu-objs += runtime/ksud_integration.o
 
+kernelsu-objs += infra/btf_parser.o
+kernelsu-objs += selinux/inode.o
 kernelsu-objs += selinux/selinux.o
 kernelsu-objs += selinux/rules.o
 kernelsu-objs += selinux/sepolicy.o
@@ -93,6 +96,7 @@ endif
 
 ccflags-y += -I$(KSU_KERNEL_DIR) -I$(KSU_KERNEL_DIR)/include
 ccflags-y += -include $(KSU_KERNEL_DIR)/include/compat_419.h
+ccflags-y += -DKSU_NO_PREINIT
 
 ifdef KBUILD_EXTMOD
 obj-m += kernelsu.o
@@ -100,9 +104,9 @@ else
 obj-$(CONFIG_KSU) += kernelsu.o
 endif
 
-# Pin exact official KernelSU v3.3.1 versionCode (32680)
-KSU_VERSION := 32680
-$(info -- KernelSU version (pinned v3.3.1): $(KSU_VERSION))
+# Pin exact official KernelSU v3.3.2 versionCode (32767)
+KSU_VERSION := 32767
+$(info -- KernelSU version (pinned v3.3.2): $(KSU_VERSION))
 ccflags-y += -DKSU_VERSION=$(KSU_VERSION)
 
 # 4.19.325 uses __flush_dcache_area / __flush_icache_range (verified exported in boot.img)

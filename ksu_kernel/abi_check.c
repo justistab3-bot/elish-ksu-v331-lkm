@@ -128,6 +128,7 @@ static void __used ksu_elish_abi_assertions(void)
     BUILD_BUG_ON(offsetof(struct selinux_ss, sidtab) != 0x0);
     BUILD_BUG_ON(offsetof(struct selinux_ss, policydb) != 0x8);
     BUILD_BUG_ON(offsetof(struct selinux_ss, policy_rwlock) != 0x1f8);
+    BUILD_BUG_ON(offsetof(struct selinux_ss, latest_granting) != 0x200);
     BUILD_BUG_ON(offsetof(struct policydb, len) != 0x1d8);
     BUILD_BUG_ON(offsetof(struct pt_regs, orig_x0) != 0x110);
     BUILD_BUG_ON(offsetof(struct pt_regs, syscallno) != 0x118);

@@ -122,6 +122,7 @@ void abi_probe_emit(void)
     DEFINE(SS_SIDTAB, offsetof(struct selinux_ss, sidtab));
     DEFINE(SS_POLICYDB, offsetof(struct selinux_ss, policydb));
     DEFINE(SS_POLICY_RWLOCK, offsetof(struct selinux_ss, policy_rwlock));
+    DEFINE(SS_LATEST_GRANTING, offsetof(struct selinux_ss, latest_granting));
     DEFINE(SS_STATUS_PAGE, offsetof(struct selinux_ss, status_page));
     DEFINE(SS_STATUS_LOCK, offsetof(struct selinux_ss, status_lock));
     DEFINE(POLICYDB_LEN, offsetof(struct policydb, len));

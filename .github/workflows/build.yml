@@ -1,4 +1,4 @@
-name: Build KernelSU v3.3.1 LKM for elish 4.19.325
+name: Build KernelSU v3.3.2 LKM for elish 4.19.325
 
 on:
   push:
@@ -205,5 +205,5 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ksu-v331-elish-419-lkm
+          name: ksu-v332-elish-419-lkm
           path: out_artifacts/

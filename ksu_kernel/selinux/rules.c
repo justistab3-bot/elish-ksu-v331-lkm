@@ -37,17 +37,17 @@ extern int avc_ss_reset(u32 seqno);
 extern int avc_ss_reset(struct selinux_avc *avc, u32 seqno);
 #endif
 // reset avc cache table, otherwise the new rules will not take effect if already denied
-static void reset_avc_cache(void)
+static void reset_avc_cache(u32 seqno)
 {
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0))
-    avc_ss_reset(0);
-    selnl_notify_policyload(0);
-    selinux_status_update_policyload(0);
+    avc_ss_reset(seqno);
+    selnl_notify_policyload(seqno);
+    selinux_status_update_policyload(seqno);
 #else
     struct selinux_avc *avc = selinux_state.avc;
-    avc_ss_reset(avc, 0);
-    selnl_notify_policyload(0);
-    selinux_status_update_policyload(&selinux_state, 0);
+    avc_ss_reset(avc, seqno);
+    selnl_notify_policyload(seqno);
+    selinux_status_update_policyload(&selinux_state, seqno);
 #endif
 #ifdef CONFIG_SECURITY_NETWORK_XFRM
     selinux_xfrm_notify_policyload();
@@ -127,6 +127,7 @@ static int apply_kernelsu_rules_419_fn(void *ptr)
     ksu_allow(db, "hwservicemanager", KERNEL_SU_DOMAIN, "process", "getattr");
 
     ksu_allow(db, "domain", KERNEL_SU_DOMAIN, "binder", ALL);
+    ksu_allow(db, "logd", KERNEL_SU_DOMAIN, "process", "getattr");
     ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "getpgid");
     ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "sigkill");
     return 0;
@@ -136,6 +137,7 @@ static void run_under_policy_rwlock_419(int (*fn)(void *), void *arg)
 {
     cpumask_t old_mask;
     rwlock_t *lock = get_policy_rwlock_419();
+    u32 seqno;
 
     mutex_lock(&ksu_rules_419_lock);
     cpumask_copy(&old_mask, &current->cpus_allowed);
@@ -155,11 +157,12 @@ static void run_under_policy_rwlock_419(int (*fn)(void *), void *arg)
         fn(arg);
     }
 
+    seqno = ++selinux_state.ss->latest_granting;
     preempt_disable();
     write_unlock(lock);
     set_cpus_allowed_ptr(current, &old_mask);
     smp_mb();
-    reset_avc_cache();
+    reset_avc_cache(seqno);
     mutex_unlock(&ksu_rules_419_lock);
 }
 #endif
@@ -212,6 +215,10 @@ void apply_kernelsu_rules(void)
     }
 
     db = &pol->policydb;
+
+    pol->latest_granting = old_pol->latest_granting + 1;
+    if (!ksu_set_original_types(db, &old_pol->policydb, pol->latest_granting))
+        pr_warn("failed to save original type metadata, use backup lookups\n");
 
     ksu_type(db, KERNEL_SU_DOMAIN, "domain");
     ksu_permissive(db, KERNEL_SU_DOMAIN);
@@ -281,6 +288,9 @@ void apply_kernelsu_rules(void)
     // Allow all binder transactions
     ksu_allow(db, "domain", KERNEL_SU_DOMAIN, "binder", ALL);
 
+    // Let logd get root process attr
+    ksu_allow(db, "logd", KERNEL_SU_DOMAIN, "process", "getattr");
+
     // Allow system server kill su process
     ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "getpgid");
     ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "sigkill");
@@ -289,7 +299,7 @@ void apply_kernelsu_rules(void)
     synchronize_rcu();
     ksu_destroy_sepolicy(old_pol);
 
-    reset_avc_cache();
+    reset_avc_cache(pol->latest_granting);
 out_unlock:
     mutex_unlock(&selinux_state.policy_mutex);
 #endif
@@ -720,11 +730,15 @@ int handle_sepolicy(void __user *user_data, u64 data_len)
         cmd_index++;
     }
 
+    pol->latest_granting = old_pol->latest_granting + 1;
+    if (!ksu_advance_original_types(db, &old_pol->policydb, old_pol->latest_granting, pol->latest_granting))
+        pr_warn("failed to carry original type metadata, use backup lookups\n");
+
     rcu_assign_pointer(selinux_state.policy, pol);
     synchronize_rcu();
     ksu_destroy_sepolicy(old_pol);
 
-    reset_avc_cache();
+    reset_avc_cache(pol->latest_granting);
     ret = success_cmd_count;
     goto out_unlock;
 

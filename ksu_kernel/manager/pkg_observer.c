@@ -54,6 +54,11 @@ static void ksu_defer_track_throne(void)
     track_throne(false);
 }
 
+static void ksu_free_mark(struct fsnotify_mark *mark)
+{
+    kfree(mark);
+}
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 9, 0)
 static int ksu_handle_inode_event(struct fsnotify_mark *mark, u32 mask, struct inode *inode, struct inode *dir,
                                   const struct qstr *file_name, u32 cookie)
@@ -71,6 +76,7 @@ static int ksu_handle_inode_event(struct fsnotify_mark *mark, u32 mask, struct i
 
 static const struct fsnotify_ops ksu_ops = {
     .handle_inode_event = ksu_handle_inode_event,
+    .free_mark = ksu_free_mark,
 };
 #else
 static int ksu_handle_event(struct fsnotify_group *group, struct inode *inode, u32 mask, const void *data,
@@ -90,6 +96,7 @@ static int ksu_handle_event(struct fsnotify_group *group, struct inode *inode, u
 
 static const struct fsnotify_ops ksu_ops = {
     .handle_event = ksu_handle_event,
+    .free_mark = ksu_free_mark,
 };
 #endif
 
@@ -173,6 +180,7 @@ int ksu_observer_init(void)
 void __exit ksu_observer_exit(void)
 {
     unwatch_one_dir(&g_watch);
-    fsnotify_put_group(g);
+    // Wait for mark callbacks before module code is freed.
+    fsnotify_destroy_group(g);
     pr_info("observer exit done\n");
 }
